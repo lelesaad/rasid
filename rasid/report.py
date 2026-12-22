@@ -4,14 +4,16 @@ import base64
 import datetime as dt
 import html
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .guides import chunk
-from .inspect import ISSUE_LABELS, ISSUE_REFS, Report, inspect_dataset, read_csv
-from .policy import MAX_ERROR_RATE, Decision, decide
-from .preview import Excerpt, excerpts
-from .schema import QualityIssue
+from .inspect import ISSUE_LABELS, ISSUE_REFS, Report
+from .policy import MAX_ERROR_RATE, Decision
+from .wording import Note, findings_count, kind_count, note_text, records
+
+if TYPE_CHECKING:
+    from .agent import Step
 
 FONTS = Path(__file__).resolve().parent.parent / "app" / "static" / "fonts"
 FOOTER = "تقرير تجريبي — راصد"
@@ -26,71 +28,27 @@ FIXES = {
     "outlier": "تأكد من القيمة في المصدر، ولا تغيّرها بالتخمين.",
     "encoding_issue": "احفظ الملف بترميز UTF-8.",
 }
-TYPE_LABELS = {**ISSUE_LABELS, "invalid_value": "قيمة غير صحيحة", "other": "أخرى"}
-
-
 MAX_LISTED = 500  # findings per issue type in the downloaded file
-
-
-@dataclass(frozen=True)
-class Inspection:
-    """Everything kept about a file: findings and small excerpts, never the file itself."""
-
-    file_name: str
-    date: dt.date
-    report: Report
-    decision: Decision
-    excerpts: dict[str, Excerpt]
-
-
-def inspect_file(name: str, data: bytes, date: dt.date) -> Inspection:
-    df = read_csv(data)
-    report = inspect_dataset(df)
-    return Inspection(name, date, report, decide(report.error_rate, report.pii_count), excerpts(df, report))
-
-
-@dataclass(frozen=True)
-class Note:
-    """A note the reader added. `issue` is None while it waits for a person."""
-
-    text: str  # personal data is masked
-    issue: QualityIssue | None
-
-
-def counted(n: int, one: str, two: str, few: str, many: str, hundreds: str) -> str:
-    """A number with the Arabic noun form that agrees with it."""
-    if n == 1:
-        return one
-    if n == 2:
-        return two
-    rest = n % 100
-    return f"{n:,} {few if 3 <= rest <= 10 or n == 0 else many if rest >= 11 else hundreds}"
-
-
-def records(n: int) -> str:
-    return counted(n, "سجل واحد", "سجلين", "سجلات", "سجلًا", "سجل")
 
 
 def headline(report: Report, decision: Decision) -> str:
     """The decision as one sentence."""
     if decision.ready:
-        return "الملف جاهز، وتبقى موافقة مسؤول البيانات."
+        return "الملف قابل للنشر، وتبقى موافقة مسؤول البيانات."
     quality, privacy = (c.passed for c in decision.conditions)
     steps = []
     if not privacy:
-        steps.append("حجب " + counted(report.pii_count, "رقم شخصي واحد", "رقمين شخصيين", "أرقام شخصية",
-                                      "رقمًا شخصيًا", "رقم شخصي"))
+        steps.append("حجب " + kind_count("pii", report.pii_count))
     if not quality:
         steps.append(f"خفض نسبة الأخطاء إلى {MAX_ERROR_RATE:.0f}%")
     return f"لا يُنشر الملف قبل {' و'.join(steps)}."
 
 
 def summary(report: Report) -> str:
-    columns = counted(report.columns, "عمود واحد", "عمودين", "أعمدة", "عمودًا", "عمود")
+    where = f"فحصنا {records(report.rows)} في {kind_count('column', report.columns)}"
     if not report.findings:
-        return f"فحصنا {records(report.rows)} في {columns}، ولم نجد أي ملاحظة."
-    found = counted(len(report.findings), "ملاحظة واحدة", "ملاحظتين", "ملاحظات", "ملاحظة", "ملاحظة")
-    return f"فحصنا {records(report.rows)} في {columns}، ووجدنا {found}."
+        return f"{where}، ولم نجد أي ملاحظة."
+    return f"{where}، ووجدنا {findings_count(len(report.findings))}."
 
 
 def fix_order(report: Report, decision: Decision) -> list[tuple[str, int, bool]]:
@@ -101,16 +59,7 @@ def fix_order(report: Report, decision: Decision) -> list[tuple[str, int, bool]]
 
 
 def fixes_title(decision: Decision) -> str:
-    return "ملاحظات لا تمنع النشر" if decision.ready else "المطلوب إصلاحه"
-
-
-def suggested_questions(report: Report, decision: Decision) -> tuple[str, str]:
-    """Questions that fit the result. Tests confirm each one finds the right rule."""
-    if decision.ready:
-        return "مين لازم يوافق قبل نشر الملف؟", "كم نسبة الأخطاء المسموحة قبل النشر؟"
-    if report.pii_count:
-        return "وش يعتبر بيانات شخصية؟", "نشرنا ملف وطلع فيه أرقام جوالات، كم عندنا وقت نسحبه؟"
-    return "كم نسبة الأخطاء المسموحة قبل النشر؟", "وش صيغة التاريخ المعتمدة؟"
+    return "تحسينات اختيارية لا تمنع النشر" if decision.ready else "المطلوب إصلاحه"
 
 
 def rate_note(report: Report) -> tuple[str, str]:
@@ -155,10 +104,9 @@ def ltr(value: object) -> str:
     return f'<bdi class="num" dir="ltr">{esc(value)}</bdi>'
 
 
-def to_html(inspection: Inspection, notes: Sequence[Note] = ()) -> str:
+def to_html(file_name: str, date: dt.date, report: Report, decision: Decision, notes: Sequence[Note] = (),
+            steps: "Sequence[Step]" = ()) -> str:
     """The whole report as one file with no outside dependencies."""
-    file_name, date = inspection.file_name, inspection.date
-    report, decision = inspection.report, inspection.decision
     fonts = "".join(
         f"@font-face{{font-family:Plex;font-weight:{weight};src:url(data:font/woff2;base64,{_font(name)}) format('woff2')}}"
         for weight, name in ((400, "Regular"), (700, "Bold")))
@@ -175,6 +123,7 @@ def to_html(inspection: Inspection, notes: Sequence[Note] = ()) -> str:
 <h1 class="{'ready' if decision.ready else ''}">{esc(headline(report, decision))}</h1><p class="muted">{esc(summary(report))}</p>
 <h2>أساس القرار</h2>{clauses}
 <p class="muted small">{'<br>'.join(esc(line) for line in rate_note(report))}</p>
+{_steps_section(steps)}
 {f'<h2>{fixes_title(decision)}</h2>{fixes}' if fixes else ''}
 {_notes_section(notes)}
 <h2>قبل النشر</h2><p>{esc(approval.arabic)} <bdi class="ref" dir="ltr">G01.2</bdi></p>
@@ -194,26 +143,27 @@ def _fix_section(kind: str, blocks: bool, report: Report) -> str:
             f"<tbody>{body}</tbody></table>{more}")
 
 
-def note_details(note: Note) -> str:
-    """The structured reading of a note, as HTML."""
-    if note.issue is None:
-        return "تنتظر مراجعة بشرية"
-    parts = [TYPE_LABELS[note.issue.issue_type]]
-    if note.issue.program_id:
-        parts.append(f"البرنامج {ltr(note.issue.program_id)}")
-    if note.issue.start_date:
-        parts.append(f"يبدأ في {ltr(note.issue.start_date)}")
-    if note.issue.fix_requested:
-        parts.append("مطلوب تصحيحها")
-    return "، ".join(parts)
+def _steps_section(steps: "Sequence[Step]") -> str:
+    """Every change that was made, each one approved by a person."""
+    if not steps:
+        return ""
+    changes = [(step.kind, c) for step in steps for c in step.changes]
+    body = "".join(
+        f"<tr><td>{ltr(c.row + 1)}</td><td>{ltr(c.column)}</td><td><bdi>{esc(c.before)}</bdi></td>"
+        f"<td>{'حُذف السجل' if c.after is None else f'<bdi>{esc(c.after)}</bdi>' if c.after else 'فارغة'}</td></tr>"
+        for _, c in changes[:MAX_LISTED])
+    more = f'<p class="muted small">يعرض التقرير أول {MAX_LISTED} من {len(changes):,}.</p>' if len(changes) > MAX_LISTED else ""
+    return ('<h2>ما أصلحناه بموافقتك</h2><p class="muted small">أرقام السجلات كما في الملف الأصلي.</p>'
+            "<table><thead><tr><th>السجل</th><th>العمود</th><th>قبل</th><th>بعد</th></tr></thead>"
+            f"<tbody>{body}</tbody></table>{more}")
 
 
 def _notes_section(notes: Sequence[Note]) -> str:
     if not notes:
         return ""
-    items = "".join(f'<div class="clause"><strong>{note_details(n)}</strong><br><span class="muted">{esc(n.text)}</span></div>'
+    items = "".join(f'<div class="clause"><strong>{esc(note_text(n))}</strong><br><span class="muted">{esc(n.text)}</span></div>'
                     for n in notes)
-    return f'<h2>ملاحظات مضافة</h2><p class="muted small">أضافها قارئ التقرير، ولا تغيّر القرار.</p>{items}'
+    return f'<h2>ملاحظات مضافة</h2><p class="muted small">أضفتها في المحادثة، ولا تغيّر القرار.</p>{items}'
 
 
 def _font(name: str) -> str:

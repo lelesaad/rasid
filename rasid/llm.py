@@ -86,6 +86,15 @@ class LLMClient:
         return content.strip()
 
 
+    def call_tool(self, messages: list[dict[str, str]], tools: list[dict]) -> tuple[str, str]:
+        """Ask the model to pick one tool. Returns its name and raw JSON arguments ("" if it picked none)."""
+        messages = guard(messages, is_local=self.config.is_local, file_has_pii=False)
+        response = with_retry(lambda: self._client.chat.completions.create(
+            model=self.config.model, messages=messages, tools=tools, tool_choice="auto", temperature=0))
+        calls = response.choices[0].message.tool_calls if response.choices else None
+        return (calls[0].function.name, calls[0].function.arguments) if calls else ("", "")
+
+
 def guard(messages: list[dict[str, str]], *, is_local: bool, file_has_pii: bool) -> list[dict[str, str]]:
     """The privacy gate every request passes through."""
     if is_local:
