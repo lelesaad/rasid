@@ -1,7 +1,9 @@
 """Turn a free-text Arabic report into a QualityIssue candidate.
 
 `rule_extractor` works offline. It reads the message literally first; when validation
-fails, each repair widens the search. `llm_extractor` asks the configured model instead.
+fails, repair widens the search. If that finds nothing, a person decides: matching by
+embedding similarity was tried and it classified vague messages with high confidence.
+`llm_extractor` asks the configured model instead.
 """
 
 import datetime as dt
@@ -13,7 +15,6 @@ from .normalise import normalise, to_western_digits
 from .pii import find_pii
 from .repair import Extractor
 from .schema import QualityIssue
-from .search import Encoder
 
 # Matched against normalised text, in priority order.
 _LITERAL = (
@@ -35,24 +36,17 @@ _WIDER = (
     ("encoding_issue", r"غير مقروء|حروف غريبه"),
     ("invalid_value", r"قيمه (?:غلط|خاطئه|غير صحيحه)|رقم غلط"),
 )
-_MEANING = {
-    "missing": "معلومة غير موجودة في السجل", "duplicate": "السجل موجود أكثر من مرة",
-    "name_variant": "الاسم مكتوب بطرق مختلفة", "date_format": "التاريخ مكتوب بصيغة خاطئة",
-    "pii": "السجل يكشف معلومات شخص", "outlier": "الرقم غير معقول وبعيد عن الطبيعي",
-    "encoding_issue": "النص يظهر كرموز غير مقروءة",
-}
-_MIN_MEANING = 0.45
 _FIX = re.compile(r"(?:^|\s)[وف]?(?:صحح|احجب|احذف|امسح|وحدو?ا?\s|عدل|اصلح|كمل|ابي|ابغي|نبي|تصحيح|fix|correct|please)")
 
 
-def rule_extractor(message: str, received: dt.date, encoder: Encoder | None = None) -> Extractor:
+def rule_extractor(message: str, received: dt.date) -> Extractor:
     text = normalise(message)
 
     def extract(attempt: int, _: str) -> dict:
         return {
             "program_id": _program_id(message, attempt),
             "start_date": _start_date(text, received, attempt),
-            "issue_type": _issue_type(message, text, attempt, encoder),
+            "issue_type": _issue_type(message, text, attempt),
             "fix_requested": bool(_FIX.search(text)),
         }
 
@@ -84,18 +78,12 @@ def _start_date(text: str, received: dt.date, attempt: int) -> str | None:
     return None
 
 
-def _issue_type(message: str, text: str, attempt: int, encoder: Encoder | None) -> str:
+def _issue_type(message: str, text: str, attempt: int) -> str:
     if find_pii(message):
         return "pii"
     for kind, pattern in (*_LITERAL, *(_WIDER if attempt else ())):
         if re.search(pattern, text):
             return kind
-    if attempt == 2 and encoder is not None:
-        kinds = list(_MEANING)
-        vectors = encoder([message, *_MEANING.values()])
-        scores = vectors[1:] @ vectors[0]
-        if scores.max() >= _MIN_MEANING:
-            return kinds[int(scores.argmax())]
     return "unknown"
 
 

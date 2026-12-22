@@ -70,7 +70,7 @@ def test_repair_fixes_id_date_and_type():
     assert result.issue.program_id == "P1023" and result.issue.start_date == dt.date(2026, 12, 22)
 
 
-@pytest.mark.parametrize("message", ["السلام عليكم", "البرنامج P10234 مكرر", "البرنامج P1023 مكرر بتاريخ 45/13/2026"])
+@pytest.mark.parametrize("message", ["السلام عليكم", "السجل حق أمس مو مضبوط", "البرنامج P10234 مكرر", "البرنامج P1023 مكرر بتاريخ 45/13/2026"])
 def test_unfixable_reports_go_to_a_person(message):
     result = run_repair(rule_extractor(message, TODAY))
     assert result.outcome == "human_review" and len(result.tries) == 3

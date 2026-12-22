@@ -1,0 +1,40 @@
+[server]
+enableStaticServing = true
+maxUploadSize = 5
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#16493B"
+backgroundColor = "#F8F4EA"
+secondaryBackgroundColor = "#F0E9D9"
+textColor = "#1C2B26"
+borderColor = "#DDD2BA"
+baseRadius = "10px"
+font = "IBM Plex Sans Arabic"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-SemiBold.ttf"
+weight = 600
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-Bold.ttf"
+weight = 700
