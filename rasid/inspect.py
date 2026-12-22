@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from .normalise import entity_key, normalise, to_western_digits
-from .pii import find_pii, mask_pii
+from .pii import MASKED, find_pii, mask_pii
 
 ISSUE_LABELS = {
     "missing": "قيمة ناقصة",
@@ -45,11 +45,12 @@ class DatasetError(ValueError):
 
 @dataclass(frozen=True)
 class Finding:
-    row: int  # zero-based position in the file
+    row: int  # zero-based position in the original file, kept after rows are deleted
     column: str
     issue_type: str
     value: str  # personal data is already masked
     note: str
+    options: tuple[str, ...] = ()  # name variants: the most common spelling, or several if tied
 
 
 @dataclass
@@ -122,8 +123,19 @@ def read_csv(data: bytes) -> pd.DataFrame:
         raise DatasetError("الملف فيه عناوين فقط. أضف سجلًا واحدًا على الأقل.")
     if len(df) > MAX_ROWS:
         raise DatasetError(f"الملف أكبر من حد العرض ({MAX_ROWS:,} سجل). جرّب جزءًا منه.")
-    df.columns = [str(c).strip() for c in df.columns]
+    df.columns = _unique(str(c).strip() for c in df.columns)
     return df.fillna("").astype(str)
+
+
+def _unique(names) -> list[str]:
+    """Trimming can make two headers equal; a cell address must stay unambiguous."""
+    out: list[str] = []
+    for name in names:
+        candidate, n = name, 1
+        while candidate in out:
+            candidate, n = f"{name}.{n}", n + 1
+        out.append(candidate)
+    return out
 
 
 def _is_missing(value: str) -> bool:
@@ -174,17 +186,34 @@ def _check_names(name: str, cells: dict[int, str]) -> list[Finding]:
     if len(groups) > len(cells) / 2:  # mostly unique text is not a category
         return []
     usual = {key: spellings.most_common(1)[0][0] for key, spellings in groups.items()}
-    return [Finding(i, name, "name_variant", v, f"الكتابة الأكثر تكرارًا: {usual[entity_key(v)]}")
-            for i, v in cells.items() if v != usual[entity_key(v)]]
+    top = {key: tuple(s for s, n in spellings.items() if n == max(spellings.values())) for key, spellings in groups.items()}
+    findings = []
+    for i, v in cells.items():
+        key = entity_key(v)
+        if v != usual[key]:
+            note = f"الكتابة الأكثر تكرارًا: {usual[key]}" if len(top[key]) == 1 else "كتابتان بالتكرار نفسه"
+            findings.append(Finding(i, name, "name_variant", v, note, top[key]))
+    return findings
 
 
-def inspect_dataset(df: pd.DataFrame) -> Report:
-    """Run every check. A duplicate row counts as one faulty cell (its first column)."""
+def inspect_dataset(df: pd.DataFrame, original: pd.DataFrame | None = None) -> Report:
+    """Run every check. A duplicate row counts as one faulty cell (its first column).
+
+    Masked cells take no part in any check. For duplicates they are compared by their
+    original value when `original` is given, and otherwise never count as equal.
+    """
+    columns = [str(c) for c in df.columns]
+
+    def key_part(row: int, column: str, value: str) -> object:
+        if MASKED not in value:
+            return normalise(value).strip()
+        return normalise(original.at[row, column]).strip() if original is not None else (row, column)
+
     findings: list[Finding] = []
     seen: dict[tuple, int] = {}
     duplicates: set[int] = set()
-    for i, row in enumerate(df.itertuples(index=False, name=None)):
-        key = tuple(normalise(v).strip() for v in row)
+    for i, row in zip(df.index, df.itertuples(index=False, name=None)):
+        key = tuple(key_part(i, c, v) for c, v in zip(columns, row))
         if key in seen:
             duplicates.add(i)
             findings.append(Finding(i, str(df.columns[0]), "duplicate", mask_pii(row[0]),
@@ -194,7 +223,7 @@ def inspect_dataset(df: pd.DataFrame) -> Report:
 
     for pos, name in enumerate(df.columns):
         cells: dict[int, str] = {}
-        for i, value in enumerate(df.iloc[:, pos]):
+        for i, value in zip(df.index, df.iloc[:, pos]):
             if i in duplicates:  # already reported once as a duplicate
                 if kinds := find_pii(value):
                     findings.append(_pii_finding(i, name, value, kinds[0].kind))
@@ -203,6 +232,8 @@ def inspect_dataset(df: pd.DataFrame) -> Report:
                 findings.append(Finding(i, name, "missing", "", "الخلية فارغة"))
             elif kinds := find_pii(value):
                 findings.append(_pii_finding(i, name, value, kinds[0].kind))
+            elif MASKED in value:
+                continue
             elif _MOJIBAKE.search(value):
                 findings.append(Finding(i, name, "encoding_issue", value, "النص غير مقروء"))
             else:

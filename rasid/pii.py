@@ -39,6 +39,16 @@ def mask_pii(text: str) -> str:
     return text
 
 
+MASKED = "محجوب"
+
+
+def hide_pii(text: str) -> str:
+    """Replace each match with one fixed word; this is what the fixed file contains."""
+    for m in reversed(find_pii(text)):
+        text = text[: m.start] + MASKED + text[m.end :]
+    return text
+
+
 def redact_pii(text: str) -> str:
     """Remove matches completely; used before text goes to a hosted model."""
     labels = {"mobile": "[رقم جوال محجوب]", "national_id": "[رقم هوية محجوب]"}
