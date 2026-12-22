@@ -12,6 +12,14 @@ from rasid.search import GuideSearch, evaluate, load_encoder
 NOTEBOOK = json.loads((DATA / "notebook_results.json").read_text())["search"]
 
 
+@pytest.mark.parametrize("question, ref", [
+    ("مين لازم يوافق قبل نشر الملف؟", "G01.2"), ("كم نسبة الأخطاء المسموحة قبل النشر؟", "G03.1"),
+    ("وش يعتبر بيانات شخصية؟", "G02.1"), ("نشرنا ملف وطلع فيه أرقام جوالات، كم عندنا وقت نسحبه؟", "G02.3"),
+    ("وش صيغة التاريخ المعتمدة؟", "G03.2")])
+def test_suggested_questions_find_the_right_rule(search, question, ref):
+    assert search.vector(question, 1)[0][1].ref == ref
+
+
 @pytest.fixture(scope="module")
 def search():
     return GuideSearch([c for c in all_chunks() if c.in_force], load_encoder())

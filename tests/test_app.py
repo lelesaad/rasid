@@ -1,4 +1,4 @@
-"""Runs the pages without a browser."""
+"""Runs the app without a browser."""
 
 import sys
 import threading
@@ -26,13 +26,14 @@ def demo_mode(monkeypatch):
     state._encoder.clear()
 
 
-def open_page(name: str, **session) -> AppTest:
-    page = AppTest.from_file(str(ROOT / "app" / "views" / f"{name}.py"), default_timeout=20)
-    for key, value in session.items():
-        page.session_state[key] = value
+def run(page: AppTest) -> AppTest:
     page.run()
     assert not page.exception, page.exception
     return page
+
+
+def open_app() -> AppTest:
+    return run(AppTest.from_file(str(ROOT / "app" / "main.py"), default_timeout=20))
 
 
 def html(page: AppTest) -> str:
@@ -41,44 +42,98 @@ def html(page: AppTest) -> str:
 
 def click(page: AppTest, label: str) -> AppTest:
     next(b for b in page.button if b.label == label).click()
-    page.run()
-    assert not page.exception, page.exception
-    return page
+    return run(page)
 
 
-def test_home_opens_through_the_entry_point():
-    page = AppTest.from_file(str(ROOT / "app" / "main.py"), default_timeout=20).run()
-    assert not page.exception and "هل ملفك جاهز للنشر؟" in html(page)
+def upload(page: AppTest, name: str, data: bytes) -> AppTest:
+    page.file_uploader[0].set_value((name, data, "text/csv"))
+    return run(page)
 
 
-@pytest.mark.parametrize("name", ["inspection", "ask", "report", "performance", "governance", "about"])
-def test_pages_open(name):
-    open_page(name)
+@pytest.fixture
+def sample():
+    return click(open_app(), "جرّب بملف جاهز")
 
 
-def test_sample_goes_from_inspection_to_decision():
-    page = click(open_page("inspection"), "جرّب ملف البرامج التدريبية")
-    assert "2.62%" in html(page) and "21.1%" in html(page) and "0500000001" not in html(page)
-    decision = open_page("decision", report=page.session_state.report, file_name="training_programs.csv")
-    assert "غير جاهز للنشر بعد" in html(decision) and "G03.1" in html(decision) and "G02.2" in html(decision)
+def test_start_screen_asks_one_question():
+    page = open_app()
+    assert "هل ملفك جاهز للنشر؟" in html(page)
+    assert [b.label for b in page.button] == ["جرّب بملف جاهز"]
 
 
-def test_clean_sample_is_ready():
-    page = click(open_page("inspection"), "جرّب النسخة السليمة منه")
-    decision = open_page("decision", report=page.session_state.report, file_name="clean.csv")
-    assert "جاهز لموافقة مسؤول البيانات" in html(decision)
+def test_one_click_shows_the_decision_with_its_basis(sample):
+    text = html(sample)
+    assert "لا يُنشر الملف قبل حجب 5 أرقام شخصية." in text
+    assert all(part in text for part in ("2.62%", "21.1%", "G03.1", "G02.2", "G01.2"))
+    assert "0500000001" not in text
 
 
-def test_decision_without_a_file_shows_the_empty_state():
-    assert "ما عندنا ملف بعد" in html(open_page("decision"))
+def test_only_what_blocks_publishing_opens_by_default(sample):
+    assert [e.proto.expanded for e in sample.expander] == [True, False, False, False, False, False]
+    assert "بيانات شخصية" in sample.expander[0].label and "يمنع النشر" in sample.expander[0].label
 
 
-def test_guide_answers_without_any_model():
-    page = open_page("ask")
-    assert "نبحث بالكلمات فقط" in html(page)
-    page.text_input(key="question").set_value("What must the data dictionary include for each column?")
-    click(page, "ابحث في الدليل")
-    assert "G04.2" in html(page) and "إجابة مقبولة" in html(page)
+def test_fixed_sample_is_ready_and_leads_back(sample):
+    page = click(sample, "شاهد التقرير بعد إصلاح الملف")
+    assert "الملف جاهز، وتبقى موافقة مسؤول البيانات." in html(page) and not page.expander
+    assert "لا يُنشر الملف قبل حجب" in html(click(page, "ارجع إلى الملف قبل الإصلاح"))
+
+
+def test_new_file_returns_to_the_start_and_forgets_everything(sample):
+    sample.text_area(key="note").set_value("البرنامج P1045 ناقص اسم المدينة")
+    page = click(click(sample, "أضفها"), "ملف جديد")
+    assert "هل ملفك جاهز للنشر؟" in html(page)
+    assert not any(key in page.session_state for key in ("inspection", "notes", "answer"))
+
+
+def test_uploaded_file_replaces_the_start_screen():
+    page = upload(open_app(), "mine.csv", b"a,b\nx,\ny,z\n")
+    assert "mine.csv" in html(page) and "لا يُنشر الملف قبل خفض نسبة الأخطاء إلى 5%." in html(page)
+    assert page.expander[0].proto.expanded and "ملف تجريبي ببيانات غير حقيقية" not in html(page)
+
+
+def test_bad_upload_explains_itself_and_keeps_the_start_screen():
+    page = upload(open_app(), "empty.csv", b"")
+    assert 'class="notice bad"' in html(page) and "هل ملفك جاهز للنشر؟" in html(page)
+
+
+def test_files_with_many_columns_list_only_the_faulty_cells():
+    header = ",".join(f"c{i}" for i in range(30))
+    rows = "\n".join(",".join("" if (i + j) % 4 == 1 else "v" for j in range(30)) for i in range(4))
+    text = html(upload(open_app(), "wide.csv", f"{header}\n{rows}\n".encode()))
+    assert 'class="list"' in text and 'data-label="c1"' in text
+
+
+def test_uploaded_content_is_escaped():
+    page = upload(open_app(), "x.csv", "<img src=x>,b\n<img src=x>,\nz,1\n".encode())
+    assert "<img" not in html(page) and "&lt;img" in html(page)
+
+
+def test_guide_answers_without_any_model(sample):
+    sample.text_input(key="question").set_value("What must the data dictionary include for each column?")
+    text = html(click(sample, "اسأل"))
+    assert "G04.2" in text and "المرجع ساري ويدعم الإجابة" in text and "بحثنا بالكلمات فقط" in text
+
+
+def test_note_joins_the_report_without_changing_the_decision(sample):
+    sample.text_area(key="note").set_value("برنامج ١٠٤٥ خانة المدينة فيه فاضية، كمّلوها")
+    page = click(sample, "أضفها")
+    assert "ملاحظات مضافة" in html(page) and "P1045" in html(page) and "مطلوب تصحيحها" in html(page)
+    assert "لا يُنشر الملف قبل حجب 5 أرقام شخصية." in html(page)
+    assert "ملاحظات مضافة" not in html(click(page, "احذف"))
+
+
+def test_unclear_note_waits_for_a_person_masked_and_escaped(sample):
+    sample.text_area(key="note").set_value("السجل مو مضبوط <b>x</b>")
+    text = html(click(sample, "أضفها"))
+    assert "تنتظر مراجعة بشرية" in text and "<b>x</b>" not in text and "&lt;b&gt;x&lt;/b&gt;" in text
+    sample.text_area(key="note").set_value("كلمني على 0500000001")
+    assert "0500000001" not in html(click(sample, "أضفها"))
+
+
+def test_about_page_opens():
+    page = run(AppTest.from_file(str(ROOT / "app" / "views" / "about.py"), default_timeout=20))
+    assert "أ. لطيفة سعد" in html(page)
 
 
 def test_stalled_model_download_delays_the_page_only_once(monkeypatch):
@@ -96,24 +151,3 @@ def test_stalled_model_download_delays_the_page_only_once(monkeypatch):
     finally:
         release.set()
         state._encoder.clear()
-
-
-def test_superseded_rule_is_rejected_with_an_explanation():
-    assert "إجابة مرفوضة" in html(open_page("ask")) and "نسخة 2024" in html(open_page("ask"))
-
-
-def test_unclear_report_reaches_the_queue_masked_and_can_be_classified():
-    page = open_page("report")
-    page.text_area(key="message").set_value("السجل P10234 مو مضبوط <b>x</b>")
-    click(page, "أرسل البلاغ")
-    assert page.session_state.queue == ["السجل P10234 مو مضبوط <b>x</b>"]
-    assert "<b>x</b>" not in html(page) and "&lt;b&gt;x&lt;/b&gt;" in html(page)
-    click(page, "اعتمد التصنيف")
-    assert page.session_state.queue == []
-
-
-def test_privacy_gate_hides_the_number():
-    page = open_page("governance")
-    gate = next(str(e.proto.body) for e in page.get("html") if 'class="gate"' in str(e.proto.body))
-    assert "رقم جوال محجوب" in gate and "0500000001" not in gate
-

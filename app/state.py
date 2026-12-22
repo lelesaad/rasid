@@ -1,63 +1,54 @@
 """Session state and shared resources."""
 
+import datetime as dt
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import streamlit as st
 
 from rasid.guides import all_chunks
-from rasid.inspect import Report, inspect_dataset, read_csv
 from rasid.llm import LLMClient, LLMConfig
+from rasid.report import Inspection, inspect_file
 from rasid.search import Encoder, GuideSearch, load_encoder
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-SAMPLES = {"training_programs.csv": "ملف البرامج التدريبية", "training_programs_clean.csv": "النسخة السليمة منه"}
+SAMPLE, FIXED_SAMPLE = "training_programs.csv", "training_programs_clean.csv"
 MODEL_WAIT_SECONDS = 20
 MAX_MODEL_REQUESTS = 20  # per visitor session, so a public demo cannot drain the API key
 
 
 # ---------- current file ----------
 
-@st.cache_data(show_spinner=False)
-def sample_report(name: str) -> Report:
-    return inspect_dataset(read_csv((DATA / name).read_bytes()))
+def today() -> dt.date:
+    """Today where the visitor is, not where the server is."""
+    try:
+        return dt.datetime.now(ZoneInfo(st.context.timezone)).date()
+    except (KeyError, TypeError, ValueError):
+        return dt.date.today()
 
 
-def load_sample(name: str = "training_programs.csv") -> None:
-    st.session_state.file_name, st.session_state.report = name, sample_report(name)
+def current() -> Inspection | None:
+    return st.session_state.get("inspection")
 
 
-def load_upload(name: str, data: bytes) -> None:
-    """Inspect an upload. Only the findings are kept, never the file."""
-    st.session_state.report = inspect_dataset(read_csv(data))
-    st.session_state.file_name = name
+def load(name: str, data: bytes) -> None:
+    """Inspect a file. Only the result is kept, never the file."""
+    found = inspect_file(name, data, today())
+    clear()
+    st.session_state.inspection = found
 
 
-def current() -> tuple[str, Report] | None:
-    report = st.session_state.get("report")
-    return (st.session_state.file_name, report) if report else None
+def load_sample(name: str = SAMPLE) -> None:
+    load(name, (DATA / name).read_bytes())
 
 
-# ---------- guided tour ----------
-
-TOUR = (
-    ("views/inspection.py", "فحصنا ملفًا تجريبيًا فيه 123 سجلًا. كل ملاحظة تحدد السجل والعمود والسبب."),
-    ("views/decision.py", "قاعدة ثابتة تقرر، لا نموذج لغوي. الجودة مقبولة، لكن وجود بيانات شخصية يوقف النشر."),
-    ("views/ask.py", "نسأل الدليل عن النسبة المسموحة، فتأتي الإجابة بمرجعها، ثم تمر على خمسة فحوص قبل قبولها."),
-    ("views/report.py", "بلاغ بالعامية يتحول إلى سجل منظم. وما يتعذر فهمه يذهب إلى شخص يراجعه."),
-)
-
-
-def start_tour() -> None:
-    load_sample()
-    st.session_state.tour = 0
-    for key in ("ask_result", "report_result"):
+def clear() -> None:
+    for key in ("inspection", "notes", "note_status", "answer"):
         st.session_state.pop(key, None)
-
-
-def in_tour(step: int) -> bool:
-    return st.session_state.get("tour") == step
+    # A new key gives the uploader a fresh, empty state.
+    st.session_state.upload_round = st.session_state.get("upload_round", 0) + 1
 
 
 # ---------- models ----------
@@ -104,5 +95,3 @@ def llm() -> LLMClient | None:
 
 def count_model_request() -> None:
     st.session_state.model_requests = st.session_state.get("model_requests", 0) + 1
-
-
