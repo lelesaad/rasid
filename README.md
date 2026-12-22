@@ -11,7 +11,7 @@
 ![Works without an API key](https://img.shields.io/badge/API_key-optional-24694F)
 ![MIT](https://img.shields.io/badge/License-MIT-5C675F)
 
-**العرض المباشر · Live demo:** _يُضاف الرابط بعد النشر · link to be added after deployment_
+**العرض المباشر · Live demo:** [rasid-opendata.streamlit.app](https://rasid-opendata.streamlit.app)
 
 <img src="docs/screenshots/03-fix-approval.png" alt="راصد يعرض التغيير قبل وبعد، وينتظر الموافقة، والتقرير بجانبه" width="860">
 
