@@ -161,6 +161,39 @@ def test_prompt_versions_match_notebook():
     assert (prompts.score("V1"), prompts.score("V2"), prompts.approved_version()) == (5, 0, "V1")
 
 
+def test_model_picks_a_tool_over_http():
+    from rasid.planner import choose_tool
+
+    bodies = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            bodies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            call = {"id": "c", "type": "function", "function": {"name": "propose_fix", "arguments": '{"kind": "duplicate"}'}}
+            data = json.dumps({"id": "x", "object": "chat.completion", "created": 0, "model": "m", "choices": [
+                {"index": 0, "finish_reason": "tool_calls",
+                 "message": {"role": "assistant", "content": None, "tool_calls": [call]}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *_):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        llm = LLMClient(LLMConfig(f"http://127.0.0.1:{server.server_port}/v1", "", "m", 5))
+        plan = choose_tool("شيل المكرر", llm, ["a"], {"duplicate": 4})
+    finally:
+        server.shutdown()
+    assert plan.tool == "propose_fix" and plan.args.kind == "duplicate"
+    offered = {t["function"]["name"] for t in bodies[0]["tools"]}
+    assert offered == {"propose_fix", "search_guides", "explain_decision", "record_note", "ask_user"}
+
+
 def test_client_retries_a_real_http_server():
     statuses, bodies = [503, 200], []
 

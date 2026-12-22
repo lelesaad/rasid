@@ -1,10 +1,12 @@
 """Needs the embedding model (downloaded to .model_cache on first use)."""
 
+import datetime as dt
 import json
 
 import pytest
 
 from rasid.answer import answer_question
+from rasid.agent import Agent
 from rasid.citations import NO_ANSWER, check_answer
 from rasid.guides import DATA, all_chunks, questions
 from rasid.search import GuideSearch, evaluate, load_encoder
@@ -55,3 +57,13 @@ def test_quoting_any_section_supports_itself(search):
 def test_unrelated_answer_is_not_supported(search):
     check = check_answer("تُحذف الصفوف المكررة قبل النشر [G04.3]", ["G04.3"], encoder=search.encoder)
     assert check.in_force and not check.supports
+
+
+@pytest.mark.parametrize("question, ref", [
+    ("وش يقول الدليل عن التواريخ؟", "G03.2"), ("وش يقول الدليل عن التكرار؟", "G03.3"),
+    ("وش يقول الدليل عن أسماء الجهات؟", "G03.4"), ("كم نسبة الأخطاء المسموحة قبل النشر؟", "G03.1"),
+    ("نشرنا ملف وطلع فيه أرقام جوالات، كم عندنا وقت نسحبه؟", "G02.3")])
+def test_agent_cites_the_right_rule_with_the_real_search_model(search, question, ref):
+    agent = Agent.open("a.csv", b"a,b\nx,\ny,z\n", dt.date(2026, 12, 22), lambda: search)
+    agent.say(question)
+    assert f"[{ref}]" in agent.messages[-1].text
