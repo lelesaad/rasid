@@ -13,7 +13,7 @@
 
 **العرض المباشر · Live demo:** _يُضاف الرابط بعد النشر · link to be added after deployment_
 
-<img src="docs/demo.gif" alt="جولة راصد: فحص الملف، ثم قرار النشر، ثم سؤال الدليل، ثم تسجيل بلاغ" width="860">
+<img src="docs/demo.gif" alt="راصد: رفع الملف، ثم تقرير الجاهزية، ثم سؤال عن القواعد، ثم إضافة ملاحظة، ثم التقرير بعد إصلاح الملف" width="860">
 
 </div>
 
@@ -27,16 +27,19 @@
 
 راصد يفحص الملف ويحدد كل ملاحظة بسجلها وعمودها، ثم يطبق قاعدة ثابتة: **نسبة أخطاء 5% أو أقل، ولا بيانات شخصية**. النموذج اللغوي لا يشارك في القرار، والموافقة الأخيرة تبقى لمسؤول البيانات.
 
-## الصفحات
+## كيف تستخدمه
 
-| الصفحة | ماذا تفعل | من المقرر |
+1. ارفع ملف CSV، أو اضغط «جرّب بملف جاهز».
+2. اقرأ **تقرير الجاهزية**: القرار، وأساسه بالمراجع، والمطلوب إصلاحه مع معاينة للسجلات المتأثرة. ما يمنع النشر يظهر أولًا ومفتوحًا.
+3. نزّل التقرير ملف HTML واحدًا يعمل بدون إنترنت ويُطبع PDF.
+
+بجانب التقرير تسأل عن القواعد فتأتي الإجابة بمرجعها، أو تضيف ملاحظة بالعامية فيحولها راصد إلى بند منظم. الملاحظة غير الواضحة تنتظر مراجعة بشرية، والملاحظات لا تغيّر القرار.
+
+| التقرير | المطلوب إصلاحه | على الجوال |
 |---|---|---|
-| فحص الملف | نواقص، وتكرار، وصيغ تواريخ، وقيم شاذة، وأسماء بأكثر من شكل، وأرقام جوال وهوية | اليوم 3، المختبر 1 |
-| قرار النشر | نتيجة كل شرط مع مرجعه G03.1 وG02.2 | اليوم 2، المختبر 3/4 |
-| اسأل الدليل | بحث بالمعنى أو بالكلمات أو هجين، وخمسة فحوص للاستشهاد | اليوم 3، المختبرات 2 إلى 4 |
-| بلاغ مشكلة | تحويل رسالة بالعامية إلى سجل منظم، وتصحيح حتى مرتين، ثم مراجعة بشرية | اليوم 2، المختبران 1 و2 |
-| الأداء والتكلفة | حاسبة للتكلفة وزمن الرد وساعة الذروة | اليوم 1، المختبر 1 |
-| الحوكمة | اختبار نسختين من التعليمات، ومنع إرسال البيانات الشخصية إلى نموذج خارجي | اليوم 1، المختبر 3-4 |
+| <img src="docs/screenshots/report.png" alt="تقرير الجاهزية وفيه القرار وأساسه" width="380"> | <img src="docs/screenshots/fixes.png" alt="معاينة السجلات المتأثرة والخلايا الخاطئة مظللة" width="380"> | <img src="docs/screenshots/mobile-report.png" alt="التقرير على شاشة الجوال" width="150"> |
+
+حساب التكلفة وزمن الرد ([costs.py](rasid/costs.py)) واختبار التعليمات ([prompts.py](rasid/prompts.py)) من تمارين المقرر موجودة في الكود مع اختباراتها، ولا تظهر في الموقع.
 
 ## النتائج
 
@@ -77,12 +80,12 @@ streamlit run app/main.py
 
 - يكشف أرقام الجوال السعودية وأرقام الهوية فقط، **ولا يكشف أسماء الأشخاص**، مع أن الدليل G02.1 يعدّها بيانات شخصية.
 - الأدلة G01 إلى G04 **أدلة تجريبية لأغراض العرض**، وكل البيانات مختلقة.
-- نسبة الأخطاء هي الخلايا الخاطئة على كل الخلايا. في الملف التجريبي تساوي 2.62%، بينما السجلات المتأثرة 21.1%. الصفحة تعرض النسبتين.
+- نسبة الأخطاء هي الخلايا الخاطئة على كل الخلايا. في الملف التجريبي تساوي 2.62%، بينما السجلات المتأثرة 21.1%. التقرير يعرض النسبتين.
 - الدفتر استخدم ردودًا مكتوبة مسبقًا بدل نموذج لغوي، ولم نقِس بعد أداء نموذج فعلي.
-- فحص «يدعم الإجابة» تقديري، وقد يفوته النفي.
-- بدون نموذج لغوي، قراءة البلاغات تعتمد على كلمات معروفة، وما عداها يذهب للمراجعة.
+- فحص المرجع يتأكد من أن الإجابة تطابق مرجعها، ولا يضمن أن البحث وجد القاعدة الأنسب للسؤال. لذلك تعرض التفاصيل القواعد القريبة. وهو تقديري وقد يفوته النفي.
+- بدون نموذج لغوي، قراءة الملاحظات تعتمد على كلمات معروفة، وما عداها ينتظر المراجعة.
 
-**الخطوات القادمة:** كشف الأسماء، وتقييم نموذج لغوي فعلي على البلاغات، وتوسيع أسئلة التقييم.
+**الخطوات القادمة:** كشف الأسماء، وتقييم نموذج لغوي فعلي على الملاحظات، وتوسيع أسئلة التقييم.
 
 ## شكر وتقدير
 
@@ -102,14 +105,13 @@ Someone has to confirm that an open dataset is clean and free of personal data b
 
 Rasid inspects the file, points at the exact record and column of every finding, and applies one fixed rule: **error rate of 5% or less, and no personal data**. No language model takes part in the decision, and a person still gives final approval.
 
-| Page | What it does | Course lab |
-|---|---|---|
-| Inspect | Missing values, duplicates, date formats, outliers, name variants, Saudi mobile and ID numbers | Day 3, Lab 1 |
-| Decide | Pass or fail for each condition, citing G03.1 and G02.2 | Day 2, Lab 3/4 |
-| Ask the guides | Vector, keyword and hybrid search, with five citation checks | Day 3, Labs 2–4 |
-| Report an issue | Free-text Arabic to a validated record, up to two repairs, then human review | Day 2, Labs 1–2 |
-| Cost and speed | Calculator for cost, latency and peak load | Day 1, Lab 1 |
-| Governance | Prompt version tests, and a block on sending personal data to hosted models | Day 1, Lab 3-4 |
+### Use it
+
+1. Upload a CSV, or click «جرّب بملف جاهز» to load the sample.
+2. Read the **readiness report**: the decision, the rules behind it, and what to fix, with a preview of the affected rows. Whatever blocks publishing comes first, already open.
+3. Download the report as one HTML file that works offline and prints to PDF.
+
+Next to the report you can ask about the rules and get a cited answer, or add a note in everyday Arabic that becomes a structured entry. Unclear notes wait for a person, and notes never change the decision.
 
 ### How it works
 
@@ -117,25 +119,31 @@ Rasid inspects the file, points at the exact record and column of every finding,
 flowchart LR
     CSV[CSV file] --> Inspect[Normalise and inspect]
     Inspect --> Policy{Error rate ≤ 5%<br/>and no personal data?}
-    Policy -->|yes| Approver[Data officer approves]
-    Policy -->|no| Fix[Fix and inspect again]
+    Policy --> Report[Readiness report]
+    Report --> File[HTML / PDF]
+    Report -->|ready| Approver[Data officer approves]
+    Report -->|not ready| Fix[Fix and inspect again]
 
-    Q[Question] --> Search[Search the guides]
-    Search --> Answer[Quote, or model answer]
-    Answer --> Check{Five citation checks}
-    Check --> Shown[Accepted or rejected]
+    Q[Question] --> Search[Search the guides] --> Answer[Quote, or model answer]
+    Answer --> Check[Five citation checks] --> Report
 
-    Msg[Arabic report] --> Extract[Rules, or model]
-    Extract --> Valid{Valid record?}
-    Valid -->|yes| Ticket[Structured issue]
+    Note[Arabic note] --> Extract[Rules, or model]
+    Extract --> Valid{Valid entry?}
+    Valid -->|yes| Report
     Valid -->|no, up to 2 repairs| Extract
-    Valid -->|still no| Human[Human review]
+    Valid -->|still no| Human[Waits for a person]
 
     Gate[Privacy gate] -.->|guards every model call| Answer
     Gate -.-> Extract
 ```
 
-`rasid/` holds the logic and never imports Streamlit. `app/` holds the interface.
+`rasid/` holds the logic and never imports Streamlit. `app/` holds the interface. The course's cost and latency maths ([costs.py](rasid/costs.py)) and prompt tests ([prompts.py](rasid/prompts.py)) stay in the code with their tests, but are not part of the site.
+
+| Course lab | Where it lives |
+|---|---|
+| Day 1: cost and latency, prompt tests, retries | `costs.py`, `prompts.py`, `llm.py` |
+| Day 2: structured output, repair loop, publishing rule | `schema.py`, `repair.py`, `policy.py` |
+| Day 3: Arabic normalisation, search, citations | `normalise.py`, `search.py`, `citations.py` |
 
 ### Results
 
@@ -163,7 +171,7 @@ Python 3.12 or newer. The commands are in the Arabic section above. The first ru
 | `MODEL` | Model name |
 | `LLM_TIMEOUT` | Seconds per request, 20 by default |
 
-All are optional. Without them, Rasid quotes the guides and reads reports with rules.
+All are optional. Without them, Rasid quotes the guides and reads notes with rules.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -182,12 +190,12 @@ Apps sleep after about 12 hours without visitors, so open yours before sharing t
 
 - Detects Saudi mobile and national ID numbers only, **not people's names**, although guide G02.1 counts them as personal data.
 - Guides G01–G04 are mock documents, and all data is invented.
-- The error rate is faulty cells over all cells: 2.62% for the sample, while 21.1% of its records have a fault. The page shows both.
+- The error rate is faulty cells over all cells: 2.62% for the sample, while 21.1% of its records have a fault. The report shows both.
 - The notebook used scripted replies instead of a model. A real model has not been evaluated yet.
-- The "supports the answer" check is a heuristic and can miss a negation.
-- Without a model, reports are read by known keywords. Anything else goes to human review.
+- The citation check confirms that an answer matches its source, not that search found the best rule for the question, so the details list nearby rules. It is a heuristic and can miss a negation.
+- Without a model, notes are read by known keywords. Anything else waits for a person.
 
-**Next:** name detection, evaluating a real model on reports, and a larger question set.
+**Next:** name detection, evaluating a real model on notes, and a larger question set.
 
 ### Credits
 
