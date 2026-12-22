@@ -1,0 +1,11 @@
+# Working copy of the lab notebook; the published copy lives in notebooks/
+/labs_build_agent_system_course.ipynb
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.model_cache/
+.env
+.streamlit/secrets.toml
+.DS_Store

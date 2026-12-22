@@ -1,0 +1,2 @@
+# Keep the original lab notebook byte-identical on every platform
+*.ipynb -text
