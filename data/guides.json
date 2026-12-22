@@ -1,0 +1,128 @@
+{
+  "notice": "أدلة تجريبية لأغراض العرض",
+  "pages": [
+    {
+      "page": "G01",
+      "title": "دليل نشر البيانات المفتوحة",
+      "lang": "ar",
+      "status": "in force",
+      "sections": [
+        {
+          "ref": "G01.1",
+          "heading": "نطاق النشر",
+          "text": "تُنشر مجموعات البيانات غير الحساسة فقط ضمن البيانات المفتوحة."
+        },
+        {
+          "ref": "G01.2",
+          "heading": "الموافقة",
+          "text": "لا يُنشر أي ملف قبل موافقة مسؤول البيانات في الجهة."
+        },
+        {
+          "ref": "G01.3",
+          "heading": "صيغ الملفات",
+          "text": "تُنشر البيانات بصيغة CSV أو JSON مع ترميز UTF-8."
+        },
+        {
+          "ref": "G01.4",
+          "heading": "التحديث",
+          "text": "تُراجع مجموعات البيانات المنشورة كل ثلاثة أشهر."
+        }
+      ]
+    },
+    {
+      "page": "G02",
+      "title": "دليل حماية البيانات الشخصية",
+      "lang": "ar",
+      "status": "in force",
+      "sections": [
+        {
+          "ref": "G02.1",
+          "heading": "تعريف البيانات الشخصية",
+          "text": "البيانات الشخصية هي أي بيانات تحدد هوية فرد، مثل رقم الهوية أو رقم الجوال أو الاسم الكامل."
+        },
+        {
+          "ref": "G02.2",
+          "heading": "الحجب",
+          "text": "يجب حجب البيانات الشخصية أو حذفها قبل نشر أي ملف."
+        },
+        {
+          "ref": "G02.3",
+          "heading": "الإبلاغ",
+          "text": "عند اكتشاف بيانات شخصية في ملف منشور يُسحب الملف خلال 24 ساعة ويُبلّغ مسؤول البيانات."
+        }
+      ]
+    },
+    {
+      "page": "G03",
+      "title": "Data Quality Standards",
+      "lang": "en",
+      "status": "in force",
+      "sections": [
+        {
+          "ref": "G03.1",
+          "heading": "Error Threshold",
+          "text": "A dataset must not be published if its error rate exceeds 5%.",
+          "arabic": "لا تُنشر مجموعة بيانات إذا تجاوزت نسبة الأخطاء فيها 5%."
+        },
+        {
+          "ref": "G03.2",
+          "heading": "Date Format",
+          "text": "All dates must use the ISO format YYYY-MM-DD.",
+          "arabic": "تُكتب جميع التواريخ بصيغة ISO وهي YYYY-MM-DD."
+        },
+        {
+          "ref": "G03.3",
+          "heading": "Duplicates",
+          "text": "Duplicate records must be removed before publishing.",
+          "arabic": "تُحذف السجلات المكررة قبل النشر."
+        },
+        {
+          "ref": "G03.4",
+          "heading": "Entity Names",
+          "text": "Entity names must be written in one standard form across the dataset.",
+          "arabic": "تُكتب أسماء الجهات بشكل موحّد في كامل مجموعة البيانات."
+        }
+      ]
+    },
+    {
+      "page": "G04",
+      "title": "Metadata Requirements",
+      "lang": "en",
+      "status": "in force",
+      "sections": [
+        {
+          "ref": "G04.1",
+          "heading": "Description",
+          "text": "Each dataset needs a short description in Arabic and English.",
+          "arabic": "تحتاج كل مجموعة بيانات إلى وصف قصير بالعربية والإنجليزية."
+        },
+        {
+          "ref": "G04.2",
+          "heading": "Data Dictionary",
+          "text": "Each column must have a name, a type and a definition.",
+          "arabic": "يجب أن يكون لكل عمود اسم ونوع وتعريف."
+        },
+        {
+          "ref": "G04.3",
+          "heading": "Ownership",
+          "text": "Each dataset must name an owner who is responsible for updates.",
+          "arabic": "يجب أن تسمّي كل مجموعة بيانات مالكًا مسؤولًا عن تحديثها."
+        }
+      ]
+    },
+    {
+      "page": "G13",
+      "title": "Data Quality Standards (2024)",
+      "lang": "en",
+      "status": "superseded",
+      "sections": [
+        {
+          "ref": "G13.1",
+          "heading": "Error Threshold",
+          "text": "A dataset must not be published if its error rate exceeds 10%.",
+          "arabic": "لا تُنشر مجموعة بيانات إذا تجاوزت نسبة الأخطاء فيها 10%."
+        }
+      ]
+    }
+  ]
+}

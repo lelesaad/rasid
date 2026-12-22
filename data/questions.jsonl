@@ -1,0 +1,40 @@
+{"question": "وش نوع البيانات اللي يسمح بنشرها؟", "source": "G01.1", "lang": "ar"}
+{"question": "Can sensitive datasets be published as open data?", "source": "G01.1", "lang": "en"}
+{"question": "مين لازم يوافق قبل نشر الملف؟", "source": "G01.2", "lang": "ar"}
+{"question": "Who must approve a file before it is published?", "source": "G01.2", "lang": "en"}
+{"question": "بأي صيغة ننشر الملفات؟", "source": "G01.3", "lang": "ar"}
+{"question": "Which file formats and encoding are allowed?", "source": "G01.3", "lang": "en"}
+{"question": "كل كم شهر نراجع البيانات المنشورة؟", "source": "G01.4", "lang": "ar"}
+{"question": "How often are published datasets reviewed?", "source": "G01.4", "lang": "en"}
+{"question": "وش يعتبر بيانات شخصية؟", "source": "G02.1", "lang": "ar"}
+{"question": "Is a mobile number considered personal data?", "source": "G02.1", "lang": "en"}
+{"question": "وش أسوي بأرقام الجوالات قبل النشر؟", "source": "G02.2", "lang": "ar"}
+{"question": "What should be done with personal data before publishing?", "source": "G02.2", "lang": "en"}
+{"question": "لقيت رقم هوية في ملف منشور، وش الإجراء؟", "source": "G02.3", "lang": "ar"}
+{"question": "How fast must a published file with personal data be withdrawn?", "source": "G02.3", "lang": "en"}
+{"question": "كم نسبة الأخطاء المسموحة قبل النشر؟", "source": "G03.1", "lang": "ar"}
+{"question": "What is the maximum error rate for publishing?", "source": "G03.1", "lang": "en"}
+{"question": "وش صيغة التاريخ المعتمدة؟", "source": "G03.2", "lang": "ar"}
+{"question": "Which date format should be used?", "source": "G03.2", "lang": "en"}
+{"question": "وش نسوي بالصفوف المكررة؟", "source": "G03.3", "lang": "ar"}
+{"question": "Do we need to remove duplicate records?", "source": "G03.3", "lang": "en"}
+{"question": "اسم الجهة مكتوب بأكثر من شكل، وش القاعدة؟", "source": "G03.4", "lang": "ar"}
+{"question": "How should entity names be written?", "source": "G03.4", "lang": "en"}
+{"question": "هل لازم وصف للملف بالعربي والإنجليزي؟", "source": "G04.1", "lang": "ar"}
+{"question": "In which languages must the dataset description be written?", "source": "G04.1", "lang": "en"}
+{"question": "وش لازم يكون في قاموس البيانات لكل عمود؟", "source": "G04.2", "lang": "ar"}
+{"question": "What must the data dictionary include for each column?", "source": "G04.2", "lang": "en"}
+{"question": "مين المسؤول عن تحديث مجموعة البيانات؟", "source": "G04.3", "lang": "ar"}
+{"question": "Who is responsible for updating a dataset?", "source": "G04.3", "lang": "en"}
+{"question": "ليش ما ينفع ننشر ملف أخطاؤه 8%؟", "source": "G03.1", "lang": "ar"}
+{"question": "نسيت أحذف الأسماء الكاملة من الملف، هل أقدر أنشره؟", "source": "G02.2", "lang": "ar"}
+{"question": "الملف فيه أسماء موظفين، ينفع ينشر كذا؟", "source": "G02.2", "lang": "ar"}
+{"question": "Are full names treated as personal data?", "source": "G02.1", "lang": "en"}
+{"question": "التواريخ عندي مكتوبة يوم/شهر/سنة، هل هذا مقبول؟", "source": "G03.2", "lang": "ar"}
+{"question": "Can we publish an Excel file as open data?", "source": "G01.3", "lang": "en"}
+{"question": "نشرنا ملف وطلع فيه أرقام جوالات، كم عندنا وقت نسحبه؟", "source": "G02.3", "lang": "ar"}
+{"question": "Who should be notified if personal data is found in a published file?", "source": "G02.3", "lang": "en"}
+{"question": "هل لازم كل ملف يكون له مالك؟", "source": "G04.3", "lang": "ar"}
+{"question": "What should each column have in the metadata?", "source": "G04.2", "lang": "en"}
+{"question": "الصفوف المكررة تأثر على النشر؟", "source": "G03.3", "lang": "ar"}
+{"question": "Do we need approval to publish a dataset?", "source": "G01.2", "lang": "en"}
