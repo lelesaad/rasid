@@ -133,7 +133,7 @@ def test_model_mode_is_labelled_and_says_what_is_sent(monkeypatch):
     monkeypatch.setenv("MODEL", "test-model")
     page = open_app()
     assert "test-model" in html(page) and "وضع العرض" not in html(page)
-    assert "في وضع النموذج تُرسل رسائلك وأسماء الأعمدة وأعداد المشاكل فقط." in html(page)
+    assert "في وضع النموذج تُرسل رسائلك وأسماء الأعمدة وأعداد المشاكل ونصوص الأدلة التجريبية فقط — ولا تُرسل صفوف الملف." in html(page)
 
 
 def test_about_page_opens():

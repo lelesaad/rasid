@@ -49,7 +49,7 @@ def top_bar(home, about, current) -> None:
         with st.container(key="about_link", width="content"):
             st.page_link(about)
     if model:
-        st.html('<p class="mode-note">في وضع النموذج تُرسل رسائلك وأسماء الأعمدة وأعداد المشاكل فقط.</p>')
+        st.html('<p class="mode-note">في وضع النموذج تُرسل رسائلك وأسماء الأعمدة وأعداد المشاكل ونصوص الأدلة التجريبية فقط — ولا تُرسل صفوف الملف.</p>')
 
 
 # ---------- conversation ----------

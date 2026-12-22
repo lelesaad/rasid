@@ -46,7 +46,7 @@
 |---|---|---|
 | متى | بدون مفتاح | عند إضافة نموذج في الإعدادات |
 | كيف يفهم رسائلك | خطوات ثابتة وعبارات معروفة، **وليس نموذجًا لغويًا** | النموذج يختار الأداة (function calling)، ومدخلاتها تُفحص وتُصحح حتى مرتين |
-| ما يُرسل خارجيًا | لا شيء | رسائلك وأسماء الأعمدة وأعداد المشاكل فقط، بعد حجب أرقام الجوال والهوية منها |
+| ما يُرسل خارجيًا | لا شيء | رسائلك وأسماء الأعمدة وأعداد المشاكل ونصوص الأدلة التجريبية فقط، بعد حجب أرقام الجوال والهوية. لا تُرسل صفوف الملف |
 | من يوافق على التغيير | أنت | أنت. لا توجد أداة تسمح للنموذج بالتنفيذ أو التراجع |
 
 ## لقطات من الوكيل | Screenshots
@@ -141,7 +141,7 @@ The decision is one fixed rule: **error rate of 5% or less, and no personal data
 |---|---|---|
 | When | No API key | `MODEL` is configured |
 | Understanding messages | Fixed steps and known phrases, **not a language model** | The model picks a tool by function calling; arguments are validated and repaired up to twice |
-| Sent outside | Nothing | Your messages, column names and issue counts, with phone and ID numbers removed |
+| Sent outside | Nothing | Your messages, column names, issue counts and text from the mock guides, with phone and ID numbers removed. Never rows from the file |
 | Who approves changes | You | You. No tool lets the model apply or undo anything |
 
 ### How it works

@@ -1,6 +1,7 @@
 """Model mode: the language model picks a tool for a typed message (function calling).
 
 It is sent the person's messages, column names and issue counts, never rows or values.
+Answering a rule question (answer.py) also sends text from the mock guides.
 No tool here changes data: `propose_fix` only opens a step that a person must approve.
 """
 
