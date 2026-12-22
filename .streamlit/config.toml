@@ -21,20 +21,20 @@ font = "IBM Plex Sans Arabic"
 
 [[theme.fontFaces]]
 family = "IBM Plex Sans Arabic"
-url = "app/static/fonts/IBMPlexSansArabic-Regular.ttf"
+url = "app/static/fonts/IBMPlexSansArabic-Regular.woff2"
 weight = 400
 
 [[theme.fontFaces]]
 family = "IBM Plex Sans Arabic"
-url = "app/static/fonts/IBMPlexSansArabic-Medium.ttf"
+url = "app/static/fonts/IBMPlexSansArabic-Medium.woff2"
 weight = 500
 
 [[theme.fontFaces]]
 family = "IBM Plex Sans Arabic"
-url = "app/static/fonts/IBMPlexSansArabic-SemiBold.ttf"
+url = "app/static/fonts/IBMPlexSansArabic-SemiBold.woff2"
 weight = 600
 
 [[theme.fontFaces]]
 family = "IBM Plex Sans Arabic"
-url = "app/static/fonts/IBMPlexSansArabic-Bold.ttf"
+url = "app/static/fonts/IBMPlexSansArabic-Bold.woff2"
 weight = 700
