@@ -8,13 +8,13 @@ from zoneinfo import ZoneInfo
 
 import streamlit as st
 
+from rasid.agent import Agent
 from rasid.guides import all_chunks
-from rasid.llm import LLMClient, LLMConfig
-from rasid.report import Inspection, inspect_file
+from rasid.llm import LLMClient, LLMConfig, LLMError
 from rasid.search import Encoder, GuideSearch, load_encoder
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-SAMPLE, FIXED_SAMPLE = "training_programs.csv", "training_programs_clean.csv"
+SAMPLE = "training_programs.csv"
 MODEL_WAIT_SECONDS = 20
 MAX_MODEL_REQUESTS = 20  # per visitor session, so a public demo cannot drain the API key
 
@@ -29,25 +29,25 @@ def today() -> dt.date:
         return dt.date.today()
 
 
-def current() -> Inspection | None:
-    return st.session_state.get("inspection")
+def current() -> Agent | None:
+    return st.session_state.get("agent")
 
 
 def load(name: str, data: bytes) -> None:
-    """Inspect a file. Only the result is kept, never the file."""
-    found = inspect_file(name, data, today())
+    """Start the agent on a file. The file lives in this session's memory and nowhere else."""
+    agent = Agent.open(name, data, today(), guide_search, llm)
     clear()
-    st.session_state.inspection = found
+    st.session_state.agent = agent
 
 
-def load_sample(name: str = SAMPLE) -> None:
-    load(name, (DATA / name).read_bytes())
+def load_sample() -> None:
+    load(SAMPLE, (DATA / SAMPLE).read_bytes())
 
 
 def clear() -> None:
-    for key in ("inspection", "notes", "note_status", "answer"):
+    for key in ("agent", "view", "seen_steps"):
         st.session_state.pop(key, None)
-    # A new key gives the uploader a fresh, empty state.
+    # A new key gives the uploader a fresh, empty state, which also releases the uploaded file.
     st.session_state.upload_round = st.session_state.get("upload_round", 0) + 1
 
 
@@ -85,13 +85,36 @@ def _client(config: LLMConfig) -> LLMClient:
     return LLMClient(config)
 
 
-def llm() -> LLMClient | None:
+class SessionModel:
+    """The configured model with a request limit for this visit."""
+
+    def __init__(self, client: LLMClient):
+        self._client = client
+
+    def chat(self, *args, **kwargs) -> str:
+        self._count()
+        return self._client.chat(*args, **kwargs)
+
+    def call_tool(self, *args, **kwargs) -> tuple[str, str]:
+        self._count()
+        return self._client.call_tool(*args, **kwargs)
+
+    @staticmethod
+    def _count() -> None:
+        used = st.session_state.get("model_requests", 0)
+        if used >= MAX_MODEL_REQUESTS:
+            raise LLMError("انتهت طلبات النموذج لهذه الزيارة.")
+        st.session_state.model_requests = used + 1
+
+
+def llm() -> SessionModel | None:
     """The configured model, or None in demo mode or once the session limit is used up."""
     config = LLMConfig.from_env()
     if config is None or st.session_state.get("model_requests", 0) >= MAX_MODEL_REQUESTS:
         return None
-    return _client(config)
+    return SessionModel(_client(config))
 
 
-def count_model_request() -> None:
-    st.session_state.model_requests = st.session_state.get("model_requests", 0) + 1
+def model_name() -> str | None:
+    """Shown as the mode label; None means demo mode."""
+    return LLMConfig.from_env().model if llm() else None

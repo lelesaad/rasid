@@ -13,11 +13,11 @@ import ui  # noqa: E402
 st.set_page_config(page_title="راصد | هل ملفك جاهز للنشر؟", page_icon=":material/fact_check:", layout="wide",
                    initial_sidebar_state="collapsed")
 
-check = st.Page("views/check.py", title="راصد", default=True)
+home = st.Page("views/agent.py", title="راصد", default=True)
 about = st.Page("views/about.py", title="عن المشروع", url_path="about")
 
-page = st.navigation([check, about], position="hidden")
+page = st.navigation([home, about], position="hidden")
 st.html(Path(__file__).parent / "theme.css")
 state.warm_up()
-ui.top_bar(check, about, page)
+ui.top_bar(home, about, page)
 page.run()
