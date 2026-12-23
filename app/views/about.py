@@ -11,7 +11,7 @@ with st.container(key="about"):
     with st.container(horizontal=True, key="links"):
         st.link_button("GitHub", "https://github.com/lelesaad")
         st.link_button("LinkedIn", "https://www.linkedin.com/in/layan-saad-a3bb59210")
-        st.link_button("أكاديمية سدايا", "https://sdaia.gov.sa")
+        st.link_button("أكاديمية سدايا", "https://github.com/SDAIAAcademy")
     st.html(
         "<h2>حدود راصد</h2><ul>"
         "<li>يكشف أرقام الجوال السعودية وأرقام الهوية فقط. لا يكشف الأسماء ولا البريد ولا العناوين.</li>"

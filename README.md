@@ -254,7 +254,7 @@ Apps sleep after about 12 hours without visitors, and the next visitor has to wa
 
 ## Credits and license
 
-Developed by Layan Alqarni — built during the "Building AI Agent Systems" course at [SDAIA Academy](https://sdaia.gov.sa), under the supervision of trainer أ. لطيفة سعد.
+Developed by Layan Alqarni — built during the "Building AI Agent Systems" course at [SDAIA Academy](https://github.com/SDAIAAcademy), under the supervision of trainer أ. لطيفة سعد.
 
 [GitHub](https://github.com/lelesaad) · [LinkedIn](https://www.linkedin.com/in/layan-saad-a3bb59210)
 
